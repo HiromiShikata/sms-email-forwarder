@@ -2,8 +2,11 @@ package com.hiromi_shikata.smsemailforwarder.domain.usecase
 
 import com.hiromi_shikata.smsemailforwarder.domain.entity.ForwardingConfig
 import com.hiromi_shikata.smsemailforwarder.domain.entity.SmsMessage
+import com.hiromi_shikata.smsemailforwarder.domain.entity.ForwardingConfigIncompleteException
 import com.hiromi_shikata.smsemailforwarder.domain.repository.EmailSendRepository
 import com.hiromi_shikata.smsemailforwarder.domain.repository.ForwardingConfigRepository
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -58,11 +61,14 @@ class SmsForwardUseCaseTest {
     }
 
     @Test
-    fun `execute does not send email when config is incomplete`() {
+    fun `execute throws and does not send email when config is incomplete`() {
         whenever(configRepository.get()).thenReturn(ForwardingConfig.EMPTY)
 
-        useCase.execute(smsMessage)
+        val exception = assertThrows(ForwardingConfigIncompleteException::class.java) {
+            useCase.execute(smsMessage)
+        }
 
+        assertEquals("Forwarding settings are incomplete, so the SMS was not forwarded.", exception.message)
         verify(emailSendRepository, never()).send(org.mockito.kotlin.any(), org.mockito.kotlin.any())
     }
 }
