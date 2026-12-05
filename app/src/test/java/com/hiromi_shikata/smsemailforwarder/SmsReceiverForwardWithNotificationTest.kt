@@ -19,6 +19,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -66,13 +67,28 @@ class SmsReceiverForwardWithNotificationTest {
     }
 
     @Test
-    fun `forwardWithNotification does not notify when config is incomplete`() {
+    fun `forwardWithNotification fails, notifies, and does not retry when config is incomplete`() {
         whenever(configRepository.get()).thenReturn(ForwardingConfig.EMPTY)
         val useCase = SmsForwardUseCase(configRepository, emailSendRepository)
 
-        forwardWithNotification(useCase, message, notifier, logRepository)
+        val outcome = forwardWithNotification(useCase, message, notifier, logRepository)
 
-        verify(notifier, never()).notify(any(), any())
+        assertEquals(SmsForwardAttemptOutcome.FAILED, outcome)
+        verify(notifier).notify(
+            "+1234567890",
+            "Forwarding settings are incomplete, so the SMS was not forwarded.",
+        )
+        verify(notifier, times(1)).notify(any(), any())
+        verify(logRepository).save(argThat {
+            sender == "+1234567890" &&
+                timestamp == 1000L &&
+                status == ForwardingLogEntryStatus.FAILED &&
+                errorMessage == "Forwarding settings are incomplete, so the SMS was not forwarded."
+        })
+        verify(logRepository, never()).save(argThat {
+            status == ForwardingLogEntryStatus.FORWARDED ||
+                status == ForwardingLogEntryStatus.RETRYING
+        })
     }
 
     @Test
