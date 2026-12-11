@@ -2,6 +2,10 @@
 .idea/
 *.iml
 local.properties
+.env
+.env.*
+*.pem
+*.key
 
 /build/
 app/build/
