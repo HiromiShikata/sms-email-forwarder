@@ -6,6 +6,9 @@ local.properties
 .env.*
 *.pem
 *.key
+*.jks
+*.keystore
+*.p12
 
 /build/
 app/build/
